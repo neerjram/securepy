@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, AlertTriangle, FileCode, CheckCircle, ArrowRight, Terminal, Database, Key, Play } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, FileCode, CheckCircle, ArrowRight, Terminal, Database, Code2, Play } from 'lucide-react';
 
 export default function Dashboard({ scans, setActiveTab, onSelectScan }) {
   const totalScans = scans.length;
@@ -17,7 +17,7 @@ export default function Dashboard({ scans, setActiveTab, onSelectScan }) {
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
             SecurePy inspects Python source code using AST analysis and taint propagation.
-            It provides verifiable source-to-sink data-flow evidence, separate severity & confidence metrics, and actionable remediation without ever executing analyzed code.
+            It tracks the complete data-flow path from untrusted input to sensitive execution sinks, rendering interactive provenance graphs without ever executing analyzed code.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -73,34 +73,24 @@ export default function Dashboard({ scans, setActiveTab, onSelectScan }) {
       {/* Detection Coverage Cards */}
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-white">Detection Capabilities & Categories</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition-colors">
-            <div className="flex items-center gap-3 mb-2 text-rose-400">
-              <Terminal className="w-5 h-5" />
-              <h4 className="font-semibold text-white text-sm">Command Injection (CWE-78)</h4>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Traces untrusted inputs propagating to <code className="text-sky-300">os.system</code>, <code className="text-sky-300">subprocess.Popen</code>, and verifies shell argument separation.
-            </p>
-          </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition-colors">
             <div className="flex items-center gap-3 mb-2 text-sky-400">
               <Database className="w-5 h-5" />
               <h4 className="font-semibold text-white text-sm">SQL Injection (CWE-89)</h4>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Detects string-formatted dynamic database queries while validating parameterization markers (<code className="text-sky-300">?</code>, <code className="text-sky-300">%s</code>).
+              Detects string-formatted dynamic database queries (<code className="text-sky-300">cursor.execute</code>) while validating parameterized safe placeholders (<code className="text-sky-300">?</code>, <code className="text-sky-300">%s</code>).
             </p>
           </div>
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition-colors">
             <div className="flex items-center gap-3 mb-2 text-amber-400">
-              <Key className="w-5 h-5" />
-              <h4 className="font-semibold text-white text-sm">Hardcoded Credentials (CWE-798)</h4>
+              <Code2 className="w-5 h-5" />
+              <h4 className="font-semibold text-white text-sm">Dynamic Code Execution (CWE-95)</h4>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Flags passwords, secret tokens, and API keys committed in source text with automated secret masking.
+              Detects untrusted input reaching dynamic evaluation sinks like <code className="text-sky-300">eval()</code> and <code className="text-sky-300">exec()</code> and verifies safe alternatives like <code className="text-sky-300">ast.literal_eval</code>.
             </p>
           </div>
         </div>

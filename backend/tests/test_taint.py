@@ -27,10 +27,10 @@ def test_sources_and_sinks_matching():
     assert web_src is not None
     assert web_src.category == SourceCategory.WEB_REQUEST
 
-    snk = find_matching_sink("os.system")
-    assert snk is not None
-    assert snk.category == SinkCategory.COMMAND_INJECTION
-    assert snk.cwe_id == "CWE-78"
+    eval_snk = find_matching_sink("eval")
+    assert eval_snk is not None
+    assert eval_snk.category == SinkCategory.CODE_EXECUTION
+    assert eval_snk.cwe_id == "CWE-95"
 
     sql_snk = find_matching_sink("cursor.execute")
     assert sql_snk is not None
@@ -38,34 +38,32 @@ def test_sources_and_sinks_matching():
 
 
 def test_sanitizer_effectiveness():
-    """Verify sanitizers neutralize only their designated sink categories."""
-    assert is_neutralized("shlex.quote", SinkCategory.COMMAND_INJECTION) is True
-    assert is_neutralized("shlex.quote", SinkCategory.SQL_INJECTION) is False
-
-    assert is_neutralized("int", SinkCategory.COMMAND_INJECTION) is True
+    """Verify type-cast sanitizers neutralize SQL and code execution sinks."""
     assert is_neutralized("int", SinkCategory.SQL_INJECTION) is True
+    assert is_neutralized("int", SinkCategory.CODE_EXECUTION) is True
+    assert is_neutralized("float", SinkCategory.SQL_INJECTION) is True
 
 
 def test_canonical_multi_hop_taint_propagation(analyzer: TaintAnalyzer):
-    """Verify the canonical SecurePy example:
+    """Verify multi-hop taint propagation:
     x = input()
     y = x
-    z = "ping " + y
-    os.system(z)
+    z = "SELECT * FROM users WHERE name = '" + y
+    cursor.execute(z)
     """
     code = (
         "x = input()\n"
         "y = x\n"
-        "z = 'ping ' + y\n"
-        "os.system(z)\n"
+        "z = 'SELECT * FROM users WHERE name = ' + y\n"
+        "cursor.execute(z)\n"
     )
     findings = analyzer.analyze_code(code)
 
     assert len(findings) == 1
     finding = findings[0]
 
-    assert finding.cwe_id == "CWE-78"
-    assert finding.severity == Severity.CRITICAL
+    assert finding.cwe_id == "CWE-89"
+    assert finding.severity == Severity.HIGH
     assert finding.confidence == Confidence.HIGH
     assert finding.line_number == 4
 
@@ -85,12 +83,12 @@ def test_canonical_multi_hop_taint_propagation(analyzer: TaintAnalyzer):
     step3 = finding.flow_steps[2]
     assert step3["type"] == "PROPAGATION"
     assert step3["line"] == 3
-    assert "z = 'ping ' + y" in step3["code"]
+    assert "z = 'SELECT * FROM users WHERE name = ' + y" in step3["code"]
 
     step4 = finding.flow_steps[3]
     assert step4["type"] == "SINK"
     assert step4["line"] == 4
-    assert "os.system(z)" in step4["code"]
+    assert "cursor.execute(z)" in step4["code"]
 
 
 def test_direct_source_to_sink(analyzer: TaintAnalyzer):
@@ -111,28 +109,27 @@ def test_reassignment_clears_taint(analyzer: TaintAnalyzer):
     """Overwriting a tainted variable with a safe constant clears its taint."""
     code = (
         "cmd = input()\n"
-        "cmd = 'ls -la'\n"
-        "os.system(cmd)\n"
+        "cmd = '1 + 1'\n"
+        "eval(cmd)\n"
     )
     findings = analyzer.analyze_code(code)
-    # Taint was cleared before os.system, so no proven taint flow should exist
+    # Taint was cleared before eval, so no proven taint flow should exist
     assert len(findings) == 0
 
 
 def test_sanitizer_neutralizes_taint_flow(analyzer: TaintAnalyzer):
-    """Using shlex.quote neutralizes command injection."""
+    """Using int cast neutralizes SQL injection."""
     code = (
-        "import shlex\n"
         "x = input()\n"
-        "clean = shlex.quote(x)\n"
-        "os.system('echo ' + clean)\n"
+        "clean = int(x)\n"
+        "cursor.execute('SELECT * FROM users WHERE id = ' + clean)\n"
     )
     findings = analyzer.analyze_code(code)
     assert len(findings) == 0
 
 
 def test_type_cast_sanitizer(analyzer: TaintAnalyzer):
-    """Casting untrusted input to int() prevents SQL and command injection."""
+    """Casting untrusted input to int() prevents SQL and code execution."""
     code = (
         "raw_id = input()\n"
         "clean_id = int(raw_id)\n"
@@ -146,8 +143,8 @@ def test_unrelated_variable_no_false_positive(analyzer: TaintAnalyzer):
     """Tainted variable present in scope should not taint unrelated variables."""
     code = (
         "untrusted = input()\n"
-        "safe_target = '127.0.0.1'\n"
-        "os.system('ping ' + safe_target)\n"
+        "safe_target = '10 + 20'\n"
+        "eval(safe_target)\n"
     )
     findings = analyzer.analyze_code(code)
     assert len(findings) == 0
@@ -163,17 +160,4 @@ def test_sql_injection_taint_flow(analyzer: TaintAnalyzer):
     findings = analyzer.analyze_code(code)
     assert len(findings) == 1
     assert findings[0].cwe_id == "CWE-89"
-    assert findings[0].line_number == 3
-
-
-def test_deserialization_taint_flow(analyzer: TaintAnalyzer):
-    """Test untrusted input reaching pickle.loads."""
-    code = (
-        "import pickle\n"
-        "raw_bytes = input()\n"
-        "pickle.loads(raw_bytes)\n"
-    )
-    findings = analyzer.analyze_code(code)
-    assert len(findings) == 1
-    assert findings[0].cwe_id == "CWE-502"
     assert findings[0].line_number == 3

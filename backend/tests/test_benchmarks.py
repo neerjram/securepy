@@ -8,16 +8,16 @@ def test_calculate_metrics_math():
     """Verify precision, recall, F1, and FPR formulas."""
     tool_results = {
         "results": {
-            "file_vuln_1.py": {"findings_count": 1, "detected_cwes": ["CWE-78"]},
+            "file_vuln_1.py": {"findings_count": 1, "detected_cwes": ["CWE-89"]},
             "file_vuln_2.py": {"findings_count": 0, "detected_cwes": []},          # FN
             "file_sec_1.py": {"findings_count": 0, "detected_cwes": []},           # TN
-            "file_sec_2.py": {"findings_count": 1, "detected_cwes": ["CWE-78"]},   # FP
+            "file_sec_2.py": {"findings_count": 1, "detected_cwes": ["CWE-89"]},   # FP
         }
     }
 
     ground_truth = {
-        "file_vuln_1.py": {"is_vulnerable": True, "expected_cwe": "CWE-78"},
-        "file_vuln_2.py": {"is_vulnerable": True, "expected_cwe": "CWE-78"},
+        "file_vuln_1.py": {"is_vulnerable": True, "expected_cwe": "CWE-89"},
+        "file_vuln_2.py": {"is_vulnerable": True, "expected_cwe": "CWE-89"},
         "file_sec_1.py": {"is_vulnerable": False, "expected_cwe": None},
         "file_sec_2.py": {"is_vulnerable": False, "expected_cwe": None},
     }
@@ -44,16 +44,16 @@ def test_securepy_benchmark_evaluation():
     summary = run_evaluation()
 
     assert "dataset_statistics" in summary
-    assert summary["dataset_statistics"]["total_samples"] == 20
-    assert summary["dataset_statistics"]["vulnerable_samples"] == 12
-    assert summary["dataset_statistics"]["secure_samples"] == 8
+    assert summary["dataset_statistics"]["total_samples"] == 6
+    assert summary["dataset_statistics"]["vulnerable_samples"] == 4
+    assert summary["dataset_statistics"]["secure_samples"] == 2
 
     securepy_metrics = summary["tools"]["SecurePy"]["metrics"]
 
     # SecurePy should correctly flag vulnerable samples and not produce false positives on safe samples
-    assert securepy_metrics["true_positives"] >= 11
+    assert securepy_metrics["true_positives"] == 4
     assert securepy_metrics["false_positives"] == 0
     assert securepy_metrics["precision"] == 1.0
-    assert securepy_metrics["recall"] >= 0.90
-    assert securepy_metrics["f1_score"] >= 0.90
+    assert securepy_metrics["recall"] == 1.0
+    assert securepy_metrics["f1_score"] == 1.0
     assert securepy_metrics["false_positive_rate"] == 0.0

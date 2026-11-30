@@ -4,42 +4,34 @@ import { Play, UploadCloud, Code, FileText, CheckCircle2, AlertCircle } from 'lu
 import { scanSnippet, uploadAndScan } from '../services/api';
 
 const SAMPLE_PRESETS = {
-  command_injection: `# Vulnerable to Command Injection via Taint Flow
-import os
-
-name = input("Enter host: ")
-cmd = "ping " + name
-os.system(cmd)
-`,
   sql_injection: `# Vulnerable to SQL Injection
 user_input = input("Enter username: ")
 query = "SELECT * FROM users WHERE username = '" + user_input + "'"
 cursor.execute(query)
 `,
-  credentials: `# Vulnerable to Hardcoded Plaintext Secrets
-api_key = "sk_live_94892482424824824892"
-db_password = "ProductionPassword123!"
-
-print("Connecting to database...")
-`,
-  safe_subprocess: `# Secure Subprocess Execution
-import subprocess
-
-host = input("Enter host: ")
-# Safe: Passed as an explicit argument list, shell=False
-subprocess.run(["ping", host], check=True)
+  code_execution: `# Vulnerable to Dynamic Code Execution
+user_expr = input("Enter math expression: ")
+result = eval(user_expr)
+print("Result:", result)
 `,
   safe_sql: `# Secure Parameterized SQL Query
 user_id = input("Enter ID: ")
-# Safe: Parameterized query placeholder
+# Safe: Parameterized query placeholder prevents injection
 cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+`,
+  safe_eval: `# Secure Literal Evaluation
+import ast
+
+user_expr = input("Enter list or dict literal: ")
+# Safe: Only parses safe Python literals (strings, numbers, tuples, lists, dicts)
+safe_data = ast.literal_eval(user_expr)
 `,
 };
 
 export default function NewScan({ onScanComplete }) {
   const [mode, setMode] = useState('snippet'); // 'snippet' or 'upload'
-  const [code, setCode] = useState(SAMPLE_PRESETS.command_injection);
-  const [targetName, setTargetName] = useState('vulnerable_demo.py');
+  const [code, setCode] = useState(SAMPLE_PRESETS.sql_injection);
+  const [targetName, setTargetName] = useState('sql_demo.py');
   const [selectedFile, setSelectedFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -134,13 +126,6 @@ export default function NewScan({ onScanComplete }) {
               <span className="text-xs font-medium text-slate-400">Sample Presets:</span>
               <button
                 type="button"
-                onClick={() => { setCode(SAMPLE_PRESETS.command_injection); setTargetName('cmd_demo.py'); }}
-                className="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-              >
-                Command Injection
-              </button>
-              <button
-                type="button"
                 onClick={() => { setCode(SAMPLE_PRESETS.sql_injection); setTargetName('sql_demo.py'); }}
                 className="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
               >
@@ -148,17 +133,24 @@ export default function NewScan({ onScanComplete }) {
               </button>
               <button
                 type="button"
-                onClick={() => { setCode(SAMPLE_PRESETS.credentials); setTargetName('creds_demo.py'); }}
+                onClick={() => { setCode(SAMPLE_PRESETS.code_execution); setTargetName('eval_demo.py'); }}
                 className="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
               >
-                Credentials
+                Code Execution
               </button>
               <button
                 type="button"
-                onClick={() => { setCode(SAMPLE_PRESETS.safe_subprocess); setTargetName('safe_demo.py'); }}
+                onClick={() => { setCode(SAMPLE_PRESETS.safe_sql); setTargetName('safe_sql_demo.py'); }}
                 className="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700"
               >
-                Safe Code
+                Safe SQL
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCode(SAMPLE_PRESETS.safe_eval); setTargetName('safe_eval_demo.py'); }}
+                className="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700"
+              >
+                Safe Eval
               </button>
             </div>
 

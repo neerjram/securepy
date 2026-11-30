@@ -70,12 +70,6 @@ class TaintAnalyzer:
             if not sink:
                 continue
 
-            # Special case for subprocess: If no shell=True, list arguments are safe from shell injection!
-            if "subprocess." in call.caller:
-                has_shell_true = any(kw.name == "shell" and kw.value_repr == "True" for kw in call.kwargs)
-                if not has_shell_true:
-                    continue
-
             # Check sensitive arguments
             for arg_idx in sink.sensitive_arg_indices:
                 if arg_idx >= len(call.args):

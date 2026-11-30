@@ -9,10 +9,7 @@ from __future__ import annotations
 from typing import Optional, Type
 
 from backend.engine.rules.base_rule import BaseRule
-from backend.engine.rules.command_injection import CommandInjectionRule
-from backend.engine.rules.credentials import HardcodedCredentialsRule
 from backend.engine.rules.dangerous_functions import DangerousFunctionsRule
-from backend.engine.rules.deserialization import InsecureDeserializationRule
 from backend.engine.rules.sql_injection import SQLInjectionRule
 
 
@@ -26,11 +23,8 @@ class RuleRegistry:
 
     def _register_default_rules(self) -> None:
         """Register the built-in core rules."""
-        self.register(HardcodedCredentialsRule())
         self.register(DangerousFunctionsRule())
-        self.register(CommandInjectionRule())
         self.register(SQLInjectionRule())
-        self.register(InsecureDeserializationRule())
 
     def register(self, rule: BaseRule | Type[BaseRule]) -> None:
         """Register a new rule instance or rule class."""

@@ -30,20 +30,11 @@ class Sanitizer:
 
 
 DEFAULT_SANITIZERS: list[Sanitizer] = [
-    # Shell Sanitizers
-    Sanitizer(
-        name="shlex.quote",
-        pattern=r"^shlex\.quote$",
-        effective_for=[SinkCategory.COMMAND_INJECTION],
-        description="Escapes shell metacharacters for POSIX shells",
-        is_regex=True,
-    ),
-    # Type Cast Sanitizers (Primitive integers and numbers cannot inject arbitrary shell or SQL syntax)
+    # Type Cast Sanitizers (Primitive integers and numbers cannot inject arbitrary SQL or code syntax)
     Sanitizer(
         name="int",
         pattern=r"^int$",
         effective_for=[
-            SinkCategory.COMMAND_INJECTION,
             SinkCategory.SQL_INJECTION,
             SinkCategory.PATH_TRAVERSAL,
             SinkCategory.CODE_EXECUTION,
@@ -55,7 +46,6 @@ DEFAULT_SANITIZERS: list[Sanitizer] = [
         name="float",
         pattern=r"^float$",
         effective_for=[
-            SinkCategory.COMMAND_INJECTION,
             SinkCategory.SQL_INJECTION,
             SinkCategory.PATH_TRAVERSAL,
             SinkCategory.CODE_EXECUTION,
@@ -67,7 +57,6 @@ DEFAULT_SANITIZERS: list[Sanitizer] = [
         name="bool",
         pattern=r"^bool$",
         effective_for=[
-            SinkCategory.COMMAND_INJECTION,
             SinkCategory.SQL_INJECTION,
             SinkCategory.PATH_TRAVERSAL,
             SinkCategory.CODE_EXECUTION,

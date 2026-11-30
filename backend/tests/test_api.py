@@ -26,10 +26,9 @@ def client():
 def test_scan_snippet_and_lifecycle(client: TestClient):
     """Test full workflow: create scan from snippet, list scans, query detail, and update status."""
     code = (
-        "import os\n"
         "x = input()\n"
         "y = x\n"
-        "os.system(y)\n"
+        "eval(y)\n"
     )
 
     # 1. POST /api/scans
@@ -58,7 +57,7 @@ def test_scan_snippet_and_lifecycle(client: TestClient):
 
     first_finding = detail["findings"][0]
     finding_id = first_finding["id"]
-    assert first_finding["cwe_id"] == "CWE-78"
+    assert first_finding["cwe_id"] == "CWE-95"
     assert len(first_finding["flow_steps"]) > 0
 
     # 4. GET /api/scans/{id}/findings with severity filter
@@ -89,7 +88,7 @@ def test_scan_snippet_and_lifecycle(client: TestClient):
 
 def test_upload_single_py_file(client: TestClient):
     """Test uploading a single .py file."""
-    code = b"import os\nx = input()\nos.system(x)\n"
+    code = b"x = input()\neval(x)\n"
     files = {"file": ("vulnerable.py", io.BytesIO(code), "text/x-python")}
     res = client.post("/api/scans/upload", files=files)
 
@@ -104,7 +103,7 @@ def test_upload_zip_archive(client: TestClient):
     """Test uploading a zip archive containing python files."""
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w") as zf:
-        zf.writestr("app/main.py", "import os\ncmd = input()\nos.system(cmd)\n")
+        zf.writestr("app/main.py", "cmd = input()\neval(cmd)\n")
         zf.writestr("app/utils.py", "def add(a, b):\n    return a + b\n")
 
     zip_bytes = zip_buffer.getvalue()

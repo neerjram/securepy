@@ -1,8 +1,3 @@
-"""Python AST Parser for SecurePy.
-
-Safe, non-executing AST parser that converts Python source code into
-structured syntactic models for static security analysis.
-"""
 
 from __future__ import annotations
 

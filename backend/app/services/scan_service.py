@@ -13,13 +13,8 @@ import sqlite3
 from typing import Any, Optional
 import uuid
 
-from backend.engine.aggregation import FindingAggregator
-from backend.engine.analysis.ast_analyzer import ASTAnalyzer
+from backend.engine import SecurePyEngine
 from backend.engine.models.finding import Finding
-from backend.engine.parser.python_parser import PythonParser
-from backend.engine.rules.rule_engine import RuleEngine
-from backend.engine.scoring import Scorer
-from backend.engine.taint.taint_analyzer import TaintAnalyzer
 
 
 class ScanService:
@@ -27,11 +22,7 @@ class ScanService:
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
-        self.parser = PythonParser()
-        self.analyzer = ASTAnalyzer()
-        self.rule_engine = RuleEngine()
-        self.taint_analyzer = TaintAnalyzer()
-        self.aggregator = FindingAggregator()
+        self.engine = SecurePyEngine()
 
     def run_scan_on_snippet(
         self,
@@ -44,10 +35,10 @@ class ScanService:
         now_iso = datetime.now(timezone.utc).isoformat()
         total_lines = len(code.splitlines())
 
-        # 1. Parse AST
-        parsed = self.parser.parse_code(code, file_path=target_name)
+        # Execute unified static analysis engine
+        res = self.engine.scan(code, file_path=target_name)
 
-        if not parsed.is_valid:
+        if not res["is_valid"]:
             # Syntax error handled gracefully
             with self.conn:
                 self.conn.execute(
@@ -60,23 +51,15 @@ class ScanService:
             return {
                 "scan_id": scan_id,
                 "status": "FAILED",
-                "error": parsed.error.to_dict() if parsed.error else None,
+                "error": res["error"],
                 "findings": [],
             }
 
-        # 2. Build IR
-        ir_mod = self.analyzer.analyze_parsed_module(parsed)
+        consolidated = res["findings"]
+        summary = res["summary"]
+        risk_score = res["risk_score"]
 
-        # 3. Execute Rules & Taint Analysis
-        rule_findings = self.rule_engine.run(ir_mod, parsed)
-        taint_findings = self.taint_analyzer.analyze(ir_mod, parsed)
-
-        # 4. Aggregate & Score
-        consolidated = self.aggregator.aggregate(rule_findings, taint_findings)
-        summary = Scorer.get_summary(consolidated)
-        risk_score = summary["risk_score"]
-
-        # 5. Persist to SQLite
+        # Persist to SQLite
         with self.conn:
             self.conn.execute(
                 """
@@ -152,18 +135,13 @@ class ScanService:
             try:
                 code = p.read_text(encoding="utf-8", errors="replace")
                 total_lines += len(code.splitlines())
-                parsed = self.parser.parse_code(code, file_path=p.name)
-                if not parsed.is_valid:
-                    continue
-
-                ir_mod = self.analyzer.analyze_parsed_module(parsed)
-                rf = self.rule_engine.run(ir_mod, parsed)
-                tf = self.taint_analyzer.analyze(ir_mod, parsed)
-                consolidated = self.aggregator.aggregate(rf, tf)
-                all_findings.extend(consolidated)
+                res = self.engine.scan(code, file_path=p.name)
+                if res["is_valid"]:
+                    all_findings.extend(res["findings"])
             except Exception:
                 continue
 
+        from backend.engine.scoring import Scorer
         summary = Scorer.get_summary(all_findings)
         risk_score = summary["risk_score"]
 

@@ -15,20 +15,12 @@ from typing import Any
 # Ensure project root is in pythonpath
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend.engine.aggregation import FindingAggregator
-from backend.engine.analysis.ast_analyzer import ASTAnalyzer
-from backend.engine.parser.python_parser import PythonParser
-from backend.engine.rules.rule_engine import RuleEngine
-from backend.engine.taint.taint_analyzer import TaintAnalyzer
+from backend.engine import SecurePyEngine
 
 
 def run_benchmark(benchmark_files: list[Path]) -> dict[str, Any]:
     """Execute SecurePy analysis across benchmark files and collect metrics."""
-    parser = PythonParser()
-    ast_analyzer = ASTAnalyzer()
-    rule_engine = RuleEngine()
-    taint_analyzer = TaintAnalyzer()
-    aggregator = FindingAggregator()
+    engine = SecurePyEngine()
 
     results: dict[str, Any] = {}
     total_start = time.perf_counter()
@@ -41,15 +33,8 @@ def run_benchmark(benchmark_files: list[Path]) -> dict[str, Any]:
 
         start_time = time.perf_counter()
         code = file_path.read_text(encoding="utf-8")
-        parsed = parser.parse_code(code, file_path=file_path.name)
-
-        findings = []
-        if parsed.is_valid:
-            ir_mod = ast_analyzer.analyze_parsed_module(parsed)
-            rf = rule_engine.run(ir_mod, parsed)
-            tf = taint_analyzer.analyze(ir_mod, parsed)
-            findings = aggregator.aggregate(rf, tf)
-
+        scan_res = engine.scan(code, file_path=file_path.name)
+        findings = scan_res["findings"]
         elapsed_ms = (time.perf_counter() - start_time) * 1000
 
         results[rel_key] = {

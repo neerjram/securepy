@@ -1,9 +1,3 @@
-"""AST Analyzer and IR Generator for SecurePy.
-
-Transforms ParsedModule AST representations into structured Intermediate
-Representation (IR) modules with scope hierarchies, symbol bindings,
-call linkages, and alias tracking.
-"""
 
 from __future__ import annotations
 

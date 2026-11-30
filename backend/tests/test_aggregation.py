@@ -14,29 +14,29 @@ def aggregator() -> FindingAggregator:
 def test_merge_rule_and_taint_findings(aggregator: FindingAggregator):
     """When both a rule and taint finding occur on the same line, merge into high confidence with flow steps."""
     rule_finding = Finding(
-        rule_id="SEC-R003",
-        title="Potential OS Command Injection Pattern",
-        category="Command Injection",
-        cwe_id="CWE-78",
+        rule_id="SEC-R002",
+        title="Potential Dangerous Dynamic Evaluation Pattern",
+        category="Code Execution",
+        cwe_id="CWE-95",
         severity=Severity.HIGH,
         confidence=Confidence.MEDIUM,
         line_number=4,
-        description="Rule pattern detected shell call",
-        evidence="os.system(z)",
-        remediation="Use subprocess",
+        description="Rule pattern detected dynamic eval call",
+        evidence="eval(z)",
+        remediation="Use ast.literal_eval",
     )
 
     taint_finding = Finding(
-        rule_id="SNK-OS-SYSTEM",
-        title="Command Injection via OS Shell (Proven Data Flow)",
-        category="Command Injection",
-        cwe_id="CWE-78",
+        rule_id="SNK-EVAL-EXEC",
+        title="Code Execution via eval/exec (Proven Data Flow)",
+        category="Code Execution",
+        cwe_id="CWE-95",
         severity=Severity.CRITICAL,
         confidence=Confidence.HIGH,
         line_number=4,
-        description="Proven data flow from input to os.system",
+        description="Proven data flow from input to eval",
         evidence="Source L1 -> Sink L4",
-        remediation="Use subprocess",
+        remediation="Use ast.literal_eval",
         flow_steps=[{"step": 1, "type": "SOURCE"}, {"step": 2, "type": "SINK"}],
     )
 
@@ -55,24 +55,24 @@ def test_merge_rule_and_taint_findings(aggregator: FindingAggregator):
 def test_enrichment_of_independent_findings(aggregator: FindingAggregator):
     """Independent rule finding receives beginner and developer explanations."""
     rule_finding = Finding(
-        rule_id="SEC-R001",
-        title="Hardcoded Credential",
-        category="Hardcoded Credentials",
-        cwe_id="CWE-798",
+        rule_id="SEC-R004",
+        title="SQL Injection",
+        category="SQL Injection",
+        cwe_id="CWE-89",
         severity=Severity.HIGH,
         confidence=Confidence.HIGH,
         line_number=2,
-        description="Found password",
-        evidence="password = 'secret'",
-        remediation="Use os.getenv",
+        description="Found dynamic SQL query",
+        evidence="cursor.execute('...' + name)",
+        remediation="Use parameterized queries",
     )
 
     results = aggregator.aggregate([rule_finding], [])
     assert len(results) == 1
     f = results[0]
-    assert "Hardcoded Credentials" in f.beginner_explanation
-    assert "os.environ" in f.developer_explanation
-    assert "os.getenv" in f.mitigation_code
+    assert "SQL Injection" in f.beginner_explanation
+    assert "parameterized" in f.developer_explanation
+    assert "cursor.execute" in f.mitigation_code
 
 
 def test_scorer_risk_calculation_and_summary():
@@ -82,7 +82,7 @@ def test_scorer_risk_calculation_and_summary():
             rule_id="1",
             title="T1",
             category="Cat",
-            cwe_id="CWE-78",
+            cwe_id="CWE-95",
             severity=Severity.CRITICAL,
             confidence=Confidence.HIGH,
             line_number=1,

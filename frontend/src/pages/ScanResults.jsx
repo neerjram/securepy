@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert, Download, Filter, ArrowLeft, Check, Copy,
-  BookOpen, Terminal, Code2, GitFork, AlertCircle
+  GitFork, AlertCircle
 } from 'lucide-react';
 import SeverityBadge from '../components/SeverityBadge';
 import ConfidenceBadge from '../components/ConfidenceBadge';
@@ -15,7 +15,7 @@ export default function ScanResults({ scanId, onBack }) {
   const [error, setError] = useState(null);
   const [selectedFinding, setSelectedFinding] = useState(null);
   const [severityFilter, setSeverityFilter] = useState('ALL');
-  const [activeDetailTab, setActiveDetailTab] = useState('flow'); // 'flow', 'code', 'beginner', 'developer', 'remediation'
+  const [activeDetailTab, setActiveDetailTab] = useState('flow'); // 'flow' or 'remediation'
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -263,43 +263,7 @@ export default function ScanResults({ scanId, onBack }) {
                   }`}
                 >
                   <GitFork className="w-3.5 h-3.5" />
-                  Data Flow Path
-                </button>
-
-                <button
-                  onClick={() => setActiveDetailTab('code')}
-                  className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors ${
-                    activeDetailTab === 'code'
-                      ? 'border-sky-500 text-sky-400'
-                      : 'border-transparent text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Code2 className="w-3.5 h-3.5" />
-                  Code Evidence
-                </button>
-
-                <button
-                  onClick={() => setActiveDetailTab('beginner')}
-                  className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors ${
-                    activeDetailTab === 'beginner'
-                      ? 'border-sky-500 text-sky-400'
-                      : 'border-transparent text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  Beginner Guide
-                </button>
-
-                <button
-                  onClick={() => setActiveDetailTab('developer')}
-                  className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors ${
-                    activeDetailTab === 'developer'
-                      ? 'border-sky-500 text-sky-400'
-                      : 'border-transparent text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Terminal className="w-3.5 h-3.5" />
-                  Developer Analysis
+                  Data Flow Path (Visual Graph & Steps)
                 </button>
 
                 <button
@@ -320,64 +284,50 @@ export default function ScanResults({ scanId, onBack }) {
                 {activeDetailTab === 'flow' && (
                   <div className="space-y-4">
                     <div className="text-xs text-slate-300">
-                      Visual representation of untrusted data propagation from input source to dangerous sink:
+                      Visual data-flow path tracing untrusted input from source to execution sink:
                     </div>
                     <FlowVisualizer flowSteps={selectedFinding.flow_steps} />
+
+                    {/* Step-by-Step Data Flow Sequence */}
+                    {selectedFinding.flow_steps && selectedFinding.flow_steps.length > 0 && (
+                      <div className="space-y-2 mt-3">
+                        <h5 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                          <GitFork className="w-3.5 h-3.5 text-sky-400" />
+                          Data Flow Sequence ({selectedFinding.flow_steps.length} Steps)
+                        </h5>
+                        <div className="space-y-2">
+                          {selectedFinding.flow_steps.map((st, idx) => (
+                            <div
+                              key={idx}
+                              className="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between text-xs font-mono"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                    st.type === 'SOURCE'
+                                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                      : st.type === 'SINK'
+                                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                      : 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                                  }`}
+                                >
+                                  {st.type}
+                                </span>
+                                <span className="text-slate-400">Step {st.step || idx + 1}:</span>
+                                <span className="text-white font-semibold">{st.code || st.description}</span>
+                              </div>
+                              {st.line && (
+                                <span className="text-slate-500 text-[11px]">Line {st.line}</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="bg-slate-950/60 p-3 rounded-lg border border-slate-800 text-xs text-slate-300">
-                      <p className="font-semibold text-sky-400 mb-1">Flow Summary:</p>
+                      <p className="font-semibold text-sky-400 mb-1">Data Flow Summary:</p>
                       <p>{selectedFinding.description}</p>
-                    </div>
-                  </div>
-                )}
-
-                {activeDetailTab === 'code' && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-400">
-                      <span>Source code evidence at line {selectedFinding.line_number}:</span>
-                      <button
-                        onClick={() => handleCopy(selectedFinding.evidence)}
-                        className="text-xs text-sky-400 hover:underline flex items-center gap-1"
-                      >
-                        {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                        {copied ? 'Copied' : 'Copy Evidence'}
-                      </button>
-                    </div>
-                    <pre className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-slate-200 font-mono text-xs overflow-x-auto whitespace-pre-wrap">
-                      {selectedFinding.evidence}
-                    </pre>
-                  </div>
-                )}
-
-                {activeDetailTab === 'beginner' && (
-                  <div className="space-y-4">
-                    <div className="bg-sky-500/10 border border-sky-500/20 p-4 rounded-xl text-slate-200 leading-relaxed text-sm">
-                      <h4 className="font-semibold text-sky-400 mb-2 flex items-center gap-2">
-                        <BookOpen className="w-4 h-4" /> Understanding This Risk
-                      </h4>
-                      <p>{selectedFinding.beginner_explanation}</p>
-                    </div>
-
-                    <div className="bg-slate-950/60 border border-slate-800 p-4 rounded-xl space-y-2">
-                      <h5 className="font-semibold text-white text-xs">Why is this dangerous?</h5>
-                      <p className="text-xs text-slate-400 leading-relaxed">
-                        Computers follow program instructions step-by-step. When code mixes executable instructions with data from untrusted outside users, an attacker can format their data so that the computer mistakes it for command instructions.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {activeDetailTab === 'developer' && (
-                  <div className="space-y-4">
-                    <div className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl text-slate-200 text-xs leading-relaxed space-y-2">
-                      <h4 className="font-semibold text-sky-400 flex items-center gap-2">
-                        <Terminal className="w-4 h-4" /> Technical Root Cause
-                      </h4>
-                      <p>{selectedFinding.developer_explanation}</p>
-                    </div>
-
-                    <div className="bg-slate-950/40 border border-slate-800 p-4 rounded-xl text-xs space-y-2">
-                      <span className="font-semibold text-slate-300 block">General Remediation Guidance</span>
-                      <p className="text-slate-400">{selectedFinding.remediation}</p>
                     </div>
                   </div>
                 )}
@@ -400,7 +350,7 @@ export default function ScanResults({ scanId, onBack }) {
                     </pre>
 
                     <div className="bg-slate-950/60 border border-slate-800 p-3 rounded-lg text-xs text-slate-400">
-                      <strong>Tip:</strong> Always test your code changes locally to ensure functional requirements remain intact.
+                      <strong>Fix Note:</strong> {selectedFinding.remediation}
                     </div>
                   </div>
                 )}

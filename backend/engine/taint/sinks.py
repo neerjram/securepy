@@ -17,11 +17,9 @@ from backend.engine.models.finding import Severity
 class SinkCategory(str, Enum):
     """Vulnerability category for security sinks."""
 
-    COMMAND_INJECTION = "COMMAND_INJECTION"
     SQL_INJECTION = "SQL_INJECTION"
     CODE_EXECUTION = "CODE_EXECUTION"
     PATH_TRAVERSAL = "PATH_TRAVERSAL"
-    DESERIALIZATION = "DESERIALIZATION"
 
 
 @dataclass(slots=True)
@@ -46,31 +44,6 @@ class TaintSink:
 
 
 DEFAULT_SINKS: list[TaintSink] = [
-    # Command Injection Sinks
-    TaintSink(
-        sink_id="SNK-OS-SYSTEM",
-        pattern=r"^os\.(system|popen)$",
-        category=SinkCategory.COMMAND_INJECTION,
-        cwe_id="CWE-78",
-        title="Command Injection via OS Shell",
-        severity=Severity.CRITICAL,
-        sensitive_arg_indices=[0],
-        description="Untrusted data flows into a system shell execution call.",
-        remediation="Avoid invoking the shell. Use subprocess.run() with a list of arguments without shell=True.",
-        is_regex=True,
-    ),
-    TaintSink(
-        sink_id="SNK-SUBPROCESS",
-        pattern=r"^subprocess\.(call|Popen|run|check_output|check_call)$",
-        category=SinkCategory.COMMAND_INJECTION,
-        cwe_id="CWE-78",
-        title="Command Injection via Subprocess",
-        severity=Severity.HIGH,
-        sensitive_arg_indices=[0],
-        description="Untrusted data reaches a subprocess execution call.",
-        remediation="Pass command arguments as an explicit list of strings rather than a concatenated string, and avoid shell=True.",
-        is_regex=True,
-    ),
     # SQL Injection Sinks
     TaintSink(
         sink_id="SNK-SQL-EXECUTE",
@@ -95,19 +68,6 @@ DEFAULT_SINKS: list[TaintSink] = [
         sensitive_arg_indices=[0],
         description="Untrusted data is dynamically evaluated as Python code.",
         remediation="Avoid eval() and exec(). Use ast.literal_eval() for safe literal evaluation.",
-        is_regex=True,
-    ),
-    # Insecure Deserialization Sinks
-    TaintSink(
-        sink_id="SNK-DESER",
-        pattern=r"^(_?pickle\.(loads|load)|yaml\.load)$",
-        category=SinkCategory.DESERIALIZATION,
-        cwe_id="CWE-502",
-        title="Insecure Deserialization",
-        severity=Severity.HIGH,
-        sensitive_arg_indices=[0],
-        description="Untrusted data is deserialized into Python objects.",
-        remediation="Never unpickle untrusted bytes. Use safe data exchange formats such as JSON or Protocol Buffers.",
         is_regex=True,
     ),
     # Path Traversal Sinks
